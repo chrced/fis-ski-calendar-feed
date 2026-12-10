@@ -1,32 +1,28 @@
 import ICAL from "ical.js";
 
-const FEED_URL = process.env.FEED_URL;
+const FEED =
+  "https://www.fis-ski.com/DB/services/public/icalendar-feed-fis-events.html?seasoncode=2027&sectorcode=CC&categorycode=WC";
+const ALLOWED_STATUS = new Set(["CONFIRMED", "TENTATIVE", "CANCELLED"]);
 
-async function main(): Promise<void> {
-  if (!FEED_URL) {
-    throw new Error("FEED_URL environment variable must be set to the source iCal feed URL");
-  }
-  const res = await fetch(FEED_URL);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch feed: ${res.status} ${res.statusText}`);
-  }
-  const calendar = new ICAL.Component(ICAL.parse(await res.text()));
-
-  // Remove non-standard (X-) properties from the calendar and all components
-  const strip = (comp: ICAL.Component): void => {
-    for (const prop of comp.getAllProperties()) {
-      if (prop.name.startsWith("x-")) {
-        comp.removeProperty(prop);
-      }
-    }
-    comp.getAllSubcomponents().forEach(strip);
-  };
-  strip(calendar);
-
-  process.stdout.write(calendar.toString());
+function keep(vevent: ICAL.Component): boolean {
+  const summary = String(vevent.getFirstPropertyValue("summary") ?? "");
+  return !summary.includes("Sprint"); // <- din filterregel
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const res = await fetch(FEED);
+if (!res.ok) throw new Error(`Feed svarade ${res.status}`);
+
+const cal = new ICAL.Component(ICAL.parse(await res.text()));
+
+for (const vevent of cal.getAllSubcomponents("vevent")) {
+  if (!keep(vevent)) {
+    cal.removeSubcomponent(vevent);
+    continue;
+  }
+  const status = String(vevent.getFirstPropertyValue("status") ?? "").toUpperCase();
+  if (!ALLOWED_STATUS.has(status)) {
+    vevent.updatePropertyWithValue("status", "CONFIRMED");
+  }
+}
+
+process.stdout.write(cal.toString());

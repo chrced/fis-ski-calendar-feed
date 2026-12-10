@@ -10,6 +10,7 @@
     "ical.js": "^2.2.1"
   },
   "devDependencies": {
+    "@types/ical": "^0.8.3",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
