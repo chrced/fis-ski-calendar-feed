@@ -1,0 +1,17 @@
+{
+  "name": "fis-ski-calendar-fix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remove non-standard calendar event data from the FIS ski calendar feed.",
+  "scripts": {
+    "build": "mkdir -p site && tsx filter_feed.ts > site/fis.ics"
+  },
+  "dependencies": {
+    "ical.js": "^2.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
